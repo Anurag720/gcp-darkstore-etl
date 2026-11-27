@@ -3,3 +3,4 @@ secrets/
 logs/
 .venv/
 __pycache__/
+xyz.txt
