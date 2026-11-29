@@ -24,6 +24,7 @@ def run_sql_file(filename: str) -> int:
     start_date=datetime(2024, 1, 1),
     schedule=None,
     catchup=False,
+    max_active_runs=1,
     tags=["darkstore", "transform"],
 )
 def transform_inventory():

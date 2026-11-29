@@ -3,7 +3,7 @@ import io
 import json
 import os
 from datetime import datetime, timezone
-
+from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 from airflow.decorators import dag, task
 from airflow.exceptions import AirflowSkipException
 from airflow.operators.python import get_current_context
@@ -64,6 +64,7 @@ def move_file(gcs, name, target_bucket):
     start_date=datetime(2024, 1, 1),
     schedule=None,
     catchup=False,
+    max_active_runs=1,
     tags=["darkstore", "ingest"],
 )
 def ingest_inventory():
@@ -157,7 +158,17 @@ def ingest_inventory():
             raise RuntimeError(f"Load failed for {file_name}: {error}")
         print(f"{file_name}: read={rows_read} loaded={rows_loaded} rejected={rows_rejected}")
 
-    process_file(pick_file())
+    
+    loaded = process_file(pick_file())
+
+    trigger_transform = TriggerDagRunOperator(
+        task_id="trigger_transform",
+        trigger_dag_id="transform_inventory",
+        trigger_run_id="transform__{{ run_id }}",
+        wait_for_completion=True,
+        poke_interval=5,
+    )
+    loaded >> trigger_transform
 
 
 ingest_inventory()
