@@ -8,6 +8,7 @@ from airflow.decorators import dag, task
 from airflow.exceptions import AirflowSkipException
 from airflow.operators.python import get_current_context
 from google.cloud import bigquery, storage
+from inventory_validation import COLUMNS, validate
 
 PROJECT_ID = os.environ["GCP_PROJECT_ID"]
 LOCATION = "asia-south1"
@@ -18,33 +19,10 @@ STG_TABLE = f"{PROJECT_ID}.darkstore_stg.stg_inventory"
 AUDIT_TABLE = f"{PROJECT_ID}.darkstore_audit.audit_log"
 REJECT_TABLE = f"{PROJECT_ID}.darkstore_audit.rejected_rows"
 
-COLUMNS = ["store_id", "product_id", "category", "stock_qty",
-           "reorder_level", "expiry_date", "snapshot_ts"]
 
 
-def validate(row):
-    """Return a reject reason, or None if the row is fine."""
-    if not row["store_id"]:
-        return "missing store_id"
-    if not row["product_id"]:
-        return "missing product_id"
-    for col in ("stock_qty", "reorder_level"):
-        try:
-            value = int(row[col])
-        except ValueError:
-            return f"{col} is not a number"
-        if value < 0:
-            return f"negative {col}"
-    if row["expiry_date"]:
-        try:
-            datetime.strptime(row["expiry_date"], "%Y-%m-%d")
-        except ValueError:
-            return "invalid expiry_date"
-    try:
-        datetime.strptime(row["snapshot_ts"], "%Y-%m-%d %H:%M:%S")
-    except ValueError:
-        return "invalid snapshot_ts"
-    return None
+
+
 
 
 def run_dml(bq, sql, params):

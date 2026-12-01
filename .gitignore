@@ -4,3 +4,5 @@ logs/
 .venv/
 __pycache__/
 xyz.txt
+.pytest_cache/
+data/sample/*.csv

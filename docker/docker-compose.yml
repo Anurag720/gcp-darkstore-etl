@@ -1,6 +1,8 @@
 services:
   postgres:
     image: postgres:15
+    ports:
+      - "5432:5432"   
     environment:
       POSTGRES_USER: airflow
       POSTGRES_PASSWORD: airflow
@@ -25,6 +27,7 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@postgres/airflow
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
       GCP_PROJECT_ID: darkstore-monitor
+      PYTHONPATH: /opt/airflow/include
       GOOGLE_APPLICATION_CREDENTIALS: /opt/airflow/secrets/adc.json
     volumes:
       - ../airflow/dags:/opt/airflow/dags
